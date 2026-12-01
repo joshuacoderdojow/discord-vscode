@@ -106,7 +106,7 @@ function normaliseText(value: string): string {
 	}
 
 	if (result.length > ACTIVITY_TEXT_LIMIT) {
-		return `${result.slice(0, ACTIVITY_TEXT_LIMIT - 1)}…`;
+		return `${result.slice(0, ACTIVITY_TEXT_LIMIT - 1)}â€¦`;
 	}
 
 	return result.padEnd(2, FAKE_EMPTY);
@@ -556,7 +556,7 @@ export async function activity(
 
 	const repository = await resolveRepository(editor);
 
-	let fileIcon = IDLE_IMAGE_KEY;
+	let fileIcon: string = IDLE_IMAGE_KEY;
 
 	if (editor) {
 		try {
