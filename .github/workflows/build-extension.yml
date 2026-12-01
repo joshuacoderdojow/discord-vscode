@@ -15,14 +15,15 @@ jobs:
   build:
     name: Build Techura Discord Presence
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     env:
       CI: true
       HUSKY: 0
+      NODE_ENV: development
 
     steps:
-      - name: Checkout repository
+      - name: Checkout source code
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -33,15 +34,23 @@ jobs:
       - name: Install pnpm
         run: npm install -g pnpm@10.8.0
 
-      - name: Inspect project configuration
+      - name: Validate project configuration
         run: |
-          pwd
-          ls -la
-          cat package.json
-          pnpm run
+          node --version
+          pnpm --version
+          test -f package.json
+          test -f esbuild.mjs
+          test -f tsconfig.json
+          node -e "console.log(require('./package.json').devDependencies)"
 
-      - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+      - name: Install all dependencies
+        run: pnpm install --prod=false --no-frozen-lockfile
+
+      - name: Verify build tools
+        run: |
+          pnpm exec tsc --version
+          pnpm exec esbuild --version
+          pnpm exec vsce --version
 
       - name: Validate TypeScript
         run: pnpm exec tsc --noEmit
@@ -49,16 +58,38 @@ jobs:
       - name: Compile extension
         run: node esbuild.mjs
 
-      - name: Verify compilation
-        run: test -f dist/extension.cjs
+      - name: Verify compiled entry point
+        run: |
+          node -e "const fs = require('fs'); const p = require('./package.json'); if (!fs.existsSync(p.main)) throw new Error('Missing compiled entry point: ' + p.main);"
 
       - name: Package extension
-        run: pnpm exec vsce package --no-dependencies --out techura-discord-presence.vsix
+        run: |
+          pnpm exec vsce package \
+            --no-dependencies \
+            --out techura-discord-presence.vsix
 
-      - name: Upload extension
+      - name: Validate VSIX archive
+        run: |
+          test -s techura-discord-presence.vsix
+          unzip -t techura-discord-presence.vsix
+          unzip -l techura-discord-presence.vsix
+          ls -lh techura-discord-presence.vsix
+
+      - name: Verify packaged entry point
+        run: |
+          MAIN=$(node -p "require('./package.json').main.replace(/^\.\//, '')")
+          unzip -Z1 techura-discord-presence.vsix | grep -Fx "extension/$MAIN"
+
+      - name: Upload installable extension
         uses: actions/upload-artifact@v4
         with:
           name: Techura-Discord-Presence
           path: techura-discord-presence.vsix
           if-no-files-found: error
           retention-days: 30
+
+      - name: Build summary
+        run: |
+          echo "## Techura Discord Presence" >> "$GITHUB_STEP_SUMMARY"
+          echo "Compilation and VSIX validation completed." >> "$GITHUB_STEP_SUMMARY"
+          echo "Download the extension from Artifacts." >> "$GITHUB_STEP_SUMMARY"
