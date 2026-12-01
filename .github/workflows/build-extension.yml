@@ -33,17 +33,18 @@ jobs:
       - name: Install pnpm
         run: npm install -g pnpm@10.8.0
 
-      - name: Verify environment
+      - name: Inspect project configuration
         run: |
-          node --version
-          npm --version
-          pnpm --version
+          pwd
+          ls -la
+          cat package.json
+          pnpm run
 
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
       - name: Validate TypeScript
-        run: pnpm run build:check
+        run: pnpm exec tsc --noEmit
 
       - name: Compile extension
         run: node esbuild.mjs
@@ -54,7 +55,7 @@ jobs:
       - name: Package extension
         run: pnpm exec vsce package --no-dependencies --out techura-discord-presence.vsix
 
-      - name: Upload VSIX
+      - name: Upload extension
         uses: actions/upload-artifact@v4
         with:
           name: Techura-Discord-Presence
