@@ -1,0 +1,81 @@
+name: Techura Code Quality Repair
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    name: Repair and Validate Code
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      CI: true
+      HUSKY: 0
+      NODE_ENV: development
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install pnpm
+        run: npm install -g pnpm@10.8.0
+
+      - name: Install dependencies
+        run: pnpm install --prod=false --no-frozen-lockfile
+
+      - name: Repair formatting
+        run: pnpm exec prettier --write .
+
+      - name: Repair ESLint issues
+        run: pnpm exec eslint --fix src
+
+      - name: Apply final formatting
+        run: pnpm exec prettier --write .
+
+      - name: Validate TypeScript
+        run: pnpm exec tsc --noEmit
+
+      - name: Validate formatting
+        run: pnpm exec prettier --check .
+
+      - name: Validate ESLint
+        run: pnpm exec eslint src
+
+      - name: Compile extension
+        run: node esbuild.mjs
+
+      - name: Package extension
+        run: pnpm exec vsce package --no-dependencies --out techura-discord-presence.vsix
+
+      - name: Validate VSIX
+        run: unzip -t techura-discord-presence.vsix
+
+      - name: Upload validated VSIX
+        uses: actions/upload-artifact@v4
+        with:
+          name: Techura-Discord-Presence-Validated
+          path: techura-discord-presence.vsix
+          if-no-files-found: error
+
+      - name: Commit repaired source code
+        run: |
+          git config user.name "Techura Automation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -u
+
+          if git diff --cached --quiet; then
+            echo "No corrections required."
+          else
+            git commit -m "style: repair and validate project code"
+            git push
+          fi
