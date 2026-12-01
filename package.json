@@ -1,14 +1,14 @@
 {
-  "name": "techura-discord-presence",
-  "displayName": "Techura Discord Presence",
-  "publisher": "techuragroup",
-  "version": "1.0.0",
-  "description": "Advanced Discord Rich Presence integration for Visual Studio Code by Techura Group.",
-  "author": {
-    "name": "Techura Group Pty Ltd"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/joshuacoderdojow/discord-vscode.git"
-  }
+    "name":  "techura-discord-presence",
+    "displayName":  "Techura Discord Presence",
+    "publisher":  "techuragroup",
+    "version":  "1.0.0",
+    "description":  "Advanced Discord Rich Presence integration for Visual Studio Code by Techura Group.",
+    "author":  {
+                   "name":  "Techura Group Pty Ltd"
+               },
+    "repository":  {
+                       "type":  "git",
+                       "url":  "https://github.com/joshuacoderdojow/discord-vscode.git"
+                   }
 }

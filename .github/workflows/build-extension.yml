@@ -1,4 +1,4 @@
-﻿name: Build Techura VS Code Extension
+name: Techura Extension Build
 
 on:
   workflow_dispatch:
@@ -13,37 +13,67 @@ permissions:
 
 jobs:
   build:
+    name: Build and Package Extension
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      CI: true
+      HUSKY: 0
 
     steps:
-      - name: Checkout repository
+      - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
+      - name: Configure pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 10.8.0
 
-      - name: Setup Node.js
+      - name: Configure Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: pnpm
+          node-version: '22'
 
-      - name: Install dependencies
+      - name: Verify build environment
+        run: |
+          node --version
+          pnpm --version
+
+      - name: Install project dependencies
         run: pnpm install --no-frozen-lockfile
 
-      - name: Check TypeScript
+      - name: Validate TypeScript
         run: pnpm run build:check
 
       - name: Compile extension
         run: node esbuild.mjs
 
-      - name: Package extension
-        run: pnpm exec vsce package --no-dependencies --out techura-discord-presence.vsix
+      - name: Verify compiled extension
+        run: |
+          test -f dist/extension.cjs
+          ls -lah dist
 
-      - name: Upload extension
+      - name: Package VS Code extension
+        run: |
+          pnpm exec vsce package \
+            --no-dependencies \
+            --out techura-discord-presence.vsix
+
+      - name: Verify VSIX package
+        run: |
+          test -f techura-discord-presence.vsix
+          ls -lh techura-discord-presence.vsix
+          unzip -l techura-discord-presence.vsix
+
+      - name: Upload extension artifact
         uses: actions/upload-artifact@v4
         with:
           name: Techura-Discord-Presence
           path: techura-discord-presence.vsix
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Build summary
+        run: |
+          echo "## Techura Discord Presence" >> "$GITHUB_STEP_SUMMARY"
+          echo "Extension packaged successfully." >> "$GITHUB_STEP_SUMMARY"
+          echo "Download the VSIX from the Artifacts section." >> "$GITHUB_STEP_SUMMARY"
